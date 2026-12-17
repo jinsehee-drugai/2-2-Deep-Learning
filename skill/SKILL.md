@@ -5,6 +5,7 @@ description: (먼저 `git clone` 으로 저장소를 내려받아 그 폴더에�
 
 > ## STOP — 먼저 읽는다
 >
+> - **"보고서"는 PARP1 결합 후보 탐색 연구 보고서, 곧 Word 파일 `output/report.docx` 다.** 이 저장소를 분석·설명·요약하는 글이 아니다. 그런 글을 대화창에 쓰고 끝내면 실패다.
 > - **이 저장소를 웹 읽기 도구로 읽고 요약하면 실패다.** 첫 행동은 셸 명령이다: `git clone https://github.com/jinsehee-drugai/2-2-Deep-Learning.git`, 그다음 `cd 2-2-Deep-Learning`.
 > - 그 폴더 안에서만 일한다. 명령은 모두 저장소 맨 위 폴더(`skill/`, `experiment/` 가 있는 곳)에서 친다.
 > - 끝난 것은 **파일 `output/report.docx`**(Word 가 있는 컴퓨터는 `output/report.pdf` 도)가 생겼을 때다. 대화창에 쓴 글은 보고서가 아니다.
@@ -36,6 +37,8 @@ description: (먼저 `git clone` 으로 저장소를 내려받아 그 폴더에�
 | `skill/numbers.md` | 부분마다 쓰는 숫자 |
 
 # 단계 1 — 초안
+
+**지금 바로 시작한다:** `mkdir -p output/draft_v1` 를 실행하고 `output/draft_v1/00.md` 부터 write 도구로 쓴다. `experiment/` 의 도구 코드는 읽지 않아도 된다(사용법은 이 문서에 다 있다). 읽었다고 알리거나 계획을 적고 멈추지 않는다.
 
 `output/draft_v1/` 에 `00.md` … `21.md` 22개를 쓴다. **파일 하나마다**:
 
