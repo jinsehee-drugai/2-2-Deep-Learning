@@ -17,7 +17,7 @@ import shutil
 import subprocess
 import sys
 
-from check_draft import check, copied
+from check_draft import check, copied, required_words, word_problems
 from draft_io import PROSE, ROOT, SECTIONS, console, draft_sections, model_sections, norm, parse_blocks, read
 
 OUT = "output"
@@ -26,6 +26,7 @@ STATE = OUT + "/.state.json"
 LAST_REF_PAGE = 24  # the reference list may start on page 24 at the latest (20 pages plus the allowed overrun)
 TRIES = 3           # after this many refusals the copy check lets a paragraph pass, so the run can never loop
 MODEL = model_sections()
+WORDS = required_words()
 PY = "python"       # how the printed messages say Python is run; main() changes it when `python` does not work
 VENV = os.path.join(ROOT, ".venv")
 VENV_PY = os.path.join(VENV, "Scripts", "python.exe") if os.name == "nt" else os.path.join(VENV, "bin", "python")
@@ -116,6 +117,13 @@ RULES = [
 ]
 
 
+def words_note(name):
+    """the key words to show under the model paragraphs of one section"""
+    lines = ["[%s-%d] %s" % (name[:2], k, ", ".join(" 또는 ".join(g) for g in groups))
+             for (f, k), groups in sorted(WORDS.items()) if f == name]
+    return (["", "꼭 들어갈 낱말 (번호가 같은 문단 안에 있어야 한다):"] + lines) if lines else []
+
+
 def refuse_section(state, name, folder, errors):
     lines = ["%s/%s 를 고쳐야 한다 (%d건):" % (folder, name, len(errors))]
     lines += [" - %s: %s" % (e["where"], e["detail"]) for e in errors[:8]]
@@ -124,7 +132,7 @@ def refuse_section(state, name, folder, errors):
     stuck = [w for w in waived(state) if w.startswith(name) and any(e["where"] == w for e in errors)]
     if stuck:
         lines.append("여러 번 걸린 문단(%s)은 걸린 그 문장만 모범 문장을 가져다 쓰면 된다." % ", ".join(sorted(stuck)))
-    lines += ["", "모범 (%s):" % name] + numbered(name, MODEL[name]) + [""] + RULES
+    lines += ["", "모범 (%s):" % name] + numbered(name, MODEL[name]) + words_note(name) + [""] + RULES
     lines += ["", "%s/%s 파일 전체를 write 도구로 다시 쓴다." % (folder, name)]
     ask(state, lines)
 
@@ -136,7 +144,7 @@ def stage1(state):
         head = "단계 1 (초안) %d/%d" % (i + 1, len(SECTIONS))
         if not os.path.exists(os.path.join(V1, name)):
             ask(state, [head + ": write 도구로 %s/%s 를 새로 쓴다." % (V1, name), "", "모범 (%s):" % name]
-                + numbered(name, MODEL[name]) + [""] + RULES)
+                + numbered(name, MODEL[name]) + words_note(name) + [""] + RULES)
         errors = check(V1, name, waive=waived(state))
         if errors:
             refuse_section(state, name, V1, errors)
@@ -230,14 +238,21 @@ def stage3(state):
                             % (ref, LAST_REF_PAGE, V2, V2)])
             pages = "report.pdf 를 만들었다. 전체 %d쪽, 참고문헌은 %d쪽에서 시작한다." % (total, ref)
     same = long_ = 0
-    for name, blocks in draft_sections(V2).items():
+    lacking = []
+    for name, blocks in sorted(draft_sections(V2).items()):
+        n = 0
         for (kind, w), (_, h) in zip(MODEL[name], blocks):
+            if kind in PROSE:
+                n += 1
+                if word_problems(WORDS.get((name, n), []), w, h):
+                    lacking.append("%s 문단 %d" % (name, n))
             if kind == "p":
                 c, l = copied(w, h)
                 same, long_ = same + len(c), long_ + len(l)
     easy = sorted(w for w in waived(state) if "문단" in w)
     facts = [pages, "30자 이상 문장 %d개 가운데 모범과 거의 같은 것: %d개." % (long_, same),
-             "%d번 거절되어 베끼기 검사를 통과시킨 문단: %d개 %s" % (TRIES, len(easy), ", ".join(easy)),
+             "%d번 거절되어 베끼기·낱말 검사를 통과시킨 문단: %d개 %s" % (TRIES, len(easy), ", ".join(easy)),
+             "낱말 검사를 끝내 못 맞춘 문단: %d개 %s" % (len(lacking), ", ".join(lacking)),
              "점검표를 끝내 맞추지 못한 절: %s" % (", ".join(state["unchecked"]) or "없음")]
     write(OUT + "/stage3_done.md", "Stage 3 done. %s, check_docx.py all PASS.\n" % docx)
     write(OUT + "/run_report.md", "# 실행 결과 (도구가 적음)\n\n" + "".join("- %s\n" % f for f in facts))

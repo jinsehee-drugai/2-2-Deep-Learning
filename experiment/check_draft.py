@@ -9,13 +9,14 @@ import os
 import re
 import sys
 
-from draft_io import MODEL, PROSE, citations, console, draft_sections, model_sections, names, norm, numbers, sentences
+from draft_io import KEY, MODEL, PROSE, citations, console, draft_sections, model_sections, names, norm, numbers, read, sentences
 
 PAIRS = [("높", "낮"), ("많", "적"), ("늘", "줄"), ("있", "없")]
 NEGATION = re.compile(r"않|없|못|아니|아닌|아님")
 MIN_OVERLAP = 0.35
 LONG = 30      # sentences shorter than this are not judged for copying
 SAME = 0.97    # this alike to a model sentence counts as copied (a few words changed is already enough)
+OVERCLAIM = ["입증", "증명", "안전하", "확실", "보장"]   # this work only makes hypotheses
 
 
 def copied(want, have):
@@ -29,6 +30,23 @@ def copied(want, have):
 def bigrams(s):
     s = re.sub(r"[^가-힣A-Za-z0-9]", "", s)
     return set(s[i:i + 2] for i in range(len(s) - 1))
+
+
+def required_words():
+    """{(section file, paragraph number): [[word, other word], ...]} from required_words.md"""
+    out = {}
+    for line in read(os.path.join(KEY, "required_words.md")).split("\n"):
+        m = re.match(r"(\d\d)-(\d+):\s*(.+)$", line)
+        if m:
+            out[(m.group(1) + ".md", int(m.group(2)))] = [[w.strip() for w in g.split("|")] for g in m.group(3).split(",")]
+    return out
+
+
+def word_problems(groups, want, have):
+    """what is wrong with the key words of one paragraph; each paragraph is judged on its own text"""
+    want, have = norm(want.replace("**", "")), norm(have.replace("**", ""))
+    out = ["이 문단 안에 '%s' 낱말이 있어야 한다" % "' 또는 '".join(g) for g in groups if not any(w in have for w in g)]
+    return out + ["'%s' 은(는) 모범 문단에 없는 센 말이다. 빼라" % w for w in OVERCLAIM if w in have and w not in want]
 
 
 def check_paragraph(where, want, have, section_want, section_have, err):
@@ -72,6 +90,7 @@ def check_paragraph(where, want, have, section_want, section_have, err):
 
 def check(folder, only=None, copying=True, waive=()):
     model, draft, errors = model_sections(), draft_sections(folder), []
+    words = required_words()
 
     def err(where, msg):
         errors.append({"where": where, "detail": msg})
@@ -95,6 +114,9 @@ def check(folder, only=None, copying=True, waive=()):
             if kind in PROSE:
                 n += 1
                 check_paragraph("%s 문단 %d" % (name, n), w, h, sw, sh, err)
+                if "%s 문단 %d" % (name, n) not in waive:
+                    for msg in word_problems(words.get((name, n), []), w, h):
+                        err("%s 문단 %d" % (name, n), msg)
                 same, long = copied(w, h) if copying and kind == "p" and "%s 문단 %d" % (name, n) not in waive else ([], [])
                 if len(same) * 2 > len(long):
                     err("%s 문단 %d" % (name, n), "모범 문장을 거의 그대로 옮겼다(%d/%d문장). 어순과 문장 짜임을 바꿔 네 말로 다시 써라. "
