@@ -1,7 +1,7 @@
 {
  "experiment/assemble_draft.py": "7acca14761cbe3bcb6f00c4c25de4a6fbf90e02df3ecdbe2dbe660bc2c9690f7",
  "experiment/check_docx.py": "17404641a2fbdeddd818dcf357b344cb6cd279e9c623395de32b4859bf1d6054",
- "experiment/check_draft.py": "f7edf1547bbebff90a492693449847b0feb19bedb0387ad8a0c0077129cad0d8",
+ "experiment/check_draft.py": "7f13f8c686a2b6429572e8ba28edc3e8f77882cc13e7c8f906a2375f9e220d39",
  "experiment/docx_blocks.py": "e2f2876e7e82e149b3857489ec80a00b6ef8d7dc37b2ac365983ec4738e8ce4b",
  "experiment/draft_io.py": "827434459c67c6b7435d4ff46c6b87cdbed27ee4017224fc7c4c836754d3f77c",
  "experiment/export_pdf.ps1": "b4a16545aa11a793be32565b0987a16007be499889c253c6e8ee83fbc48146a6",

@@ -9,7 +9,7 @@ import os
 import re
 import sys
 
-from draft_io import PROSE, citations, console, draft_sections, model_sections, names, norm, numbers, sentences
+from draft_io import MODEL, PROSE, citations, console, draft_sections, model_sections, names, norm, numbers, sentences
 
 PAIRS = [("높", "낮"), ("많", "적"), ("늘", "줄"), ("있", "없")]
 NEGATION = re.compile(r"않|없|못|아니|아닌|아님")
@@ -41,6 +41,13 @@ def check_paragraph(where, want, have, section_want, section_have, err):
     for n in hn:
         if n not in numbers(section_want):
             err(where, "숫자 %s 는 모범의 이 절에 없다. 지우거나 모범의 숫자로 고쳐라" % n)
+    known = io.open(MODEL, encoding="utf-8").read().lower()  # units such as kcal/mol may be added
+    for n in re.findall(r"[A-Za-z]{3,}", have):
+        if n.lower() not in known:
+            err(where, "영어 낱말 %s 는 모범 본문에 없다. 우리말(모범의 말)로 써라" % n)
+    for ch in re.findall(u"[\u3040-\u30ff\u4e00-\u9fff]+", have):
+        if ch not in section_want:
+            err(where, "한자·일본 글자 \"%s\" 는 모범에 없다. 우리말로 써라" % ch)
     low = have.lower()
     for n in names(want):
         if n.lower() not in low:
