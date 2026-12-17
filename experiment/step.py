@@ -6,8 +6,7 @@
 The computer may not have the packages this needs: it then makes .venv inside the repository,
 installs requirements.txt there and goes on with that Python.
 
-It hands out a batch of sections, checks them together once they are all written, closes the three stages
-and measures the pages.
+It hands out one section at a time, checks what you wrote, closes the three stages and measures the pages.
 It writes output/stageN_done.md and output/run_report.md itself."""
 import hashlib
 import io
@@ -26,7 +25,7 @@ V1, V2 = OUT + "/draft_v1", OUT + "/draft_v2"
 STATE = OUT + "/.state.json"
 TARGET_REF_PAGE = 25  # 20 pages plus the allowed overrun, references excluded. Reported only: the writer has no fair way to change it
 TRIES = 3           # after this many refusals the copy check lets a paragraph pass, so the run can never loop
-BATCH = 18000       # bytes of section text in one output; a longer output is cut off by the agent's shell tool
+BATCH = 18000       # bytes of stage 2 text in one output; a longer output is cut off by the agent's shell tool
 MODEL = model_sections()
 WORDS = required_words()
 PY = "python"       # how the printed messages say Python is run; main() changes it when `python` does not work
@@ -127,55 +126,30 @@ def words_note(name):
     return (["", "꼭 들어갈 낱말 (번호가 같은 문단 안에 있어야 한다):"] + lines) if lines else []
 
 
-def batch(blocks):
-    """as many of the (name, lines) blocks as fit in one output, at least one"""
-    out, size = [], 0
-    for name, lines in blocks:
-        size += len("\n".join(lines).encode("utf-8"))
-        if out and size > BATCH:
-            break
-        out.append((name, lines))
-    return out
-
-
-def refuse(state, folder, errors):
-    """show every failing section (as many as fit) with its errors and its model, to be rewritten in one go"""
-    bad = {}
-    for e in errors:
-        bad.setdefault(e["where"][:5], []).append(e)
-    blocks = []
-    for name in sorted(bad):
-        lines = ["=== %s/%s" % (folder, name), "고칠 것 (%d건):" % len(bad[name])]
-        lines += [" - %s: %s" % (e["where"], e["detail"]) for e in bad[name][:8]]
-        blocks.append((name, lines + ["모범:"] + numbered(name, MODEL[name]) + words_note(name) + [""]))
-    shown = batch(blocks)
-    for name, _ in shown:
-        for where in sorted(set(e["where"] for e in bad[name] if "문단" in e["where"])):
-            state["refused"][where] = state["refused"].get(where, 0) + 1
-    stuck = sorted(w for w in waived(state) if any(e["where"] == w for name, _ in shown for e in bad[name]))
-    lines = ["검사에 걸린 파일 %d개. 아래 %d개를 write 도구로 하나씩 연달아, 파일 전체를 다시 쓴다." % (len(bad), len(shown)),
-             "파일 사이에는 step.py 를 실행하지 않는다. 다 쓴 뒤 한 번만 실행한다.", ""]
-    for _, block in shown:
-        lines += block
+def refuse_section(state, name, folder, errors):
+    lines = ["%s/%s 를 고쳐야 한다 (%d건):" % (folder, name, len(errors))]
+    lines += [" - %s: %s" % (e["where"], e["detail"]) for e in errors[:8]]
+    for where in sorted(set(e["where"] for e in errors if "문단" in e["where"])):
+        state["refused"][where] = state["refused"].get(where, 0) + 1
+    stuck = [w for w in waived(state) if w.startswith(name) and any(e["where"] == w for e in errors)]
     if stuck:
-        lines.append("여러 번 걸린 문단(%s)은 걸린 그 문장만 모범 문장을 가져다 쓰면 된다." % ", ".join(stuck))
-    ask(state, lines + RULES)
+        lines.append("여러 번 걸린 문단(%s)은 걸린 그 문장만 모범 문장을 가져다 쓰면 된다." % ", ".join(sorted(stuck)))
+    lines += ["", "모범 (%s):" % name] + numbered(name, MODEL[name]) + words_note(name) + [""] + RULES
+    lines += ["", "%s/%s 파일 전체를 write 도구로 다시 쓴다." % (folder, name)]
+    ask(state, lines)
 
 
 def stage1(state):
     if os.path.exists(OUT + "/stage1_done.md"):
         return
-    missing = [n for n in SECTIONS if not os.path.exists(os.path.join(V1, n))]
-    if missing:
-        shown = batch([(n, ["=== %s/%s" % (V1, n), "모범:"] + numbered(n, MODEL[n]) + words_note(n) + [""]) for n in missing])
-        lines = ["단계 1 (초안): 남은 파일 %d개. 아래 %d개를 write 도구로 하나씩 연달아 새로 쓴다." % (len(missing), len(shown)),
-                 "파일 사이에는 step.py 를 실행하지 않는다. 다 쓴 뒤 한 번만 실행한다. 검사는 그때 한꺼번에 한다.", ""]
-        for _, block in shown:
-            lines += block
-        ask(state, lines + RULES)
-    errors = check(V1, waive=waived(state))
-    if errors:
-        refuse(state, V1, errors)
+    for i, name in enumerate(SECTIONS):
+        head = "단계 1 (초안) %d/%d" % (i + 1, len(SECTIONS))
+        if not os.path.exists(os.path.join(V1, name)):
+            ask(state, [head + ": write 도구로 %s/%s 를 새로 쓴다." % (V1, name), "", "모범 (%s):" % name]
+                + numbered(name, MODEL[name]) + words_note(name) + [""] + RULES)
+        errors = check(V1, name, waive=waived(state))
+        if errors:
+            refuse_section(state, name, V1, errors)
     subprocess.call([sys.executable, "experiment/assemble_draft.py", V1])
     write(OUT + "/stage1_done.md", "Stage 1 done. %s.md, 0 errors.\n" % V1)
 
@@ -200,17 +174,24 @@ def stage2(state):
             shutil.copy(os.path.join(V1, name), os.path.join(V2, name))
     left = [n for n in SECTIONS if n not in state["reviewed"]]
     if left:
-        shown = batch([(n, review_block(n)) for n in left])
+        shown, size = [], 0
+        for name in left:
+            block = review_block(name)
+            size += len("\n".join(block).encode("utf-8"))
+            if shown and size > BATCH:
+                break
+            shown.append(name)
         lines = ["단계 2 (다시 대조): 남은 파일 %d개. 아래 %d개를 처음 보는 눈으로 모범과 문단마다 견준다." % (len(left), len(shown)),
-                 "요점이 빠졌거나, 뜻·방향이 바뀌었거나, 모범에 없는 말이 있는 파일만 write 도구로 다시 쓴다. 나머지는 그대로 둔다.",
+                 "요점이 빠졌거나, 뜻·방향이 바뀌었거나, 모범에 없는 말이 있는 파일만 write 도구로 파일 전체를 다시 쓴다. 나머지는 그대로 둔다.",
                  "다시 쓸 때 모범 문장을 그대로 옮기지 않는다. 번호 [00-1] 은 파일에 쓰지 않고, 제목 줄과 [[ ]] 줄은 그대로 둔다.", ""]
-        for name, block in shown:
-            lines += block
+        for name in shown:
+            lines += review_block(name)
             state["reviewed"].append(name)
-        ask(state, lines, "고칠 파일이 있으면 write 도구로 연달아 고치고, 없으면 바로")
+        ask(state, lines, "고칠 파일이 있으면 write 도구로 고치고, 없으면 바로")
     errors = check(V2, waive=waived(state))
     if errors:
-        refuse(state, V2, errors)
+        name = errors[0]["where"][:5]
+        refuse_section(state, name, V2, [e for e in errors if e["where"].startswith(name)])
     subprocess.call([sys.executable, "experiment/assemble_draft.py", V2])
     write(OUT + "/stage2_done.md", "Stage 2 done. %s.md, 0 errors.\n" % V2)
 
@@ -223,7 +204,8 @@ def stage3(state):
                     "사용법:", usage])
     errors = check(V2, waive=waived(state))
     if errors:      # the sections were changed after stage 2 passed them
-        refuse(state, V2, errors)
+        name = errors[0]["where"][:5]
+        refuse_section(state, name, V2, [e for e in errors if e["where"].startswith(name)])
     subprocess.call([sys.executable, "experiment/assemble_draft.py", V2])
     if os.path.exists(docx):
         os.remove(docx)
