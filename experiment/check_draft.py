@@ -49,8 +49,8 @@ def check_paragraph(where, want, have, section_want, section_have, err):
         err(where, "인용 번호가 다르다: 모범 %s / 초안 %s" % (citations(want), citations(have)))
     for a, b in PAIRS:
         for x, y in ((a, b), (b, a)):
-            if x in want and x not in have:
-                err(where, "모범 문단에는 '%s' 쪽 말이 있는데 초안에는 없다. 방향을 확인하라 (모범: \"%s…\")" % (x, want[:45]))
+            if have.count(x) < want.count(x) and have.count(y) > want.count(y):
+                err(where, "방향이 뒤집힌 것 같다: '%s' 이(가) 줄고 '%s' 이(가) 늘었다 (모범: \"%s…\")" % (x, y, want[:45]))
     if len(NEGATION.findall(want)) != len(NEGATION.findall(have)):
         err(where, "부정(않·없·못·아니) 말의 수가 다르다. 뜻이 뒤집혔는지 확인하라 (모범: \"%s…\")" % want[:45])
     wb = bigrams(want)
@@ -63,7 +63,7 @@ def check_paragraph(where, want, have, section_want, section_have, err):
         err(where, "문장이 빠진 것 같다: 모범 %d문장 / 초안 %d문장" % (ws, hs))
 
 
-def check(folder, only=None, copying=True):
+def check(folder, only=None, copying=True, waive=()):
     model, draft, errors = model_sections(), draft_sections(folder), []
 
     def err(where, msg):
@@ -88,7 +88,7 @@ def check(folder, only=None, copying=True):
             if kind in PROSE:
                 n += 1
                 check_paragraph("%s 문단 %d" % (name, n), w, h, sw, sh, err)
-                same, long = copied(w, h) if copying and kind == "p" else ([], [])
+                same, long = copied(w, h) if copying and kind == "p" and "%s 문단 %d" % (name, n) not in waive else ([], [])
                 if len(same) * 2 > len(long):
                     err("%s 문단 %d" % (name, n), "모범 문장을 거의 그대로 옮겼다(%d/%d문장). 어순과 문장 짜임을 바꿔 네 말로 다시 써라. "
                         "숫자·이름·방향은 그대로. 예: \"%s…\"" % (len(same), len(long), same[0][:40]))

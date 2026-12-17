@@ -13,7 +13,7 @@
       "python experiment/*": "allow",
       "python output/*": "allow",
       "ls": "allow", "ls *": "allow", "cat *": "allow", "head *": "allow", "tail *": "allow", "wc *": "allow", "grep *": "allow",
-      "mkdir *": "allow", "cp -r output/draft_v1 output/draft_v2": "allow", "cd *": "allow", "echo *": "allow",
+      "mkdir *": "allow", "cd *": "allow", "echo *": "allow",
       "git --version": "allow", "python --version": "allow", "python -m pip show *": "allow",
       "python -m pip install -r requirements.txt": "allow",
       "*>*": "deny"

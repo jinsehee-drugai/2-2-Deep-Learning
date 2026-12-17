@@ -1,0 +1,229 @@
+# -*- coding: utf-8 -*-
+"""The one command of this task. Run it, do what it prints, run it again, until it prints ALL DONE.
+
+    python experiment/step.py
+
+It hands out one section at a time, checks what you wrote, closes the three stages and measures the pages.
+It writes output/stageN_done.md and output/run_report.md itself."""
+import hashlib
+import io
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+from check_draft import check, copied
+from draft_io import PROSE, ROOT, SECTIONS, console, draft_sections, model_sections, norm, parse_blocks, read
+
+OUT = "output"
+V1, V2, CHECKS = OUT + "/draft_v1", OUT + "/draft_v2", OUT + "/draft_v2_checks"
+STATE = OUT + "/.state.json"
+LAST_REF_PAGE = 24  # the reference list may start on page 24 at the latest (20 pages plus the allowed overrun)
+TRIES = 2           # after this many refusals a paragraph may be copied as it is
+MODEL = model_sections()
+
+
+def write(path, text):
+    io.open(path, "w", encoding="utf-8", newline="\n").write(text)
+
+
+def load():
+    if os.path.exists(STATE):
+        return json.loads(read(STATE))
+    return {"refused": {}, "reviewed": [], "unchecked": []}
+
+
+def check_lock():
+    """the rule, model, asset and tool files must be byte for byte what was given"""
+    bad = []
+    for rel, h in sorted(json.loads(read(os.path.join(ROOT, ".lock.json"))).items()):
+        if not os.path.exists(rel):
+            bad.append("MISSING " + rel)
+        elif hashlib.sha256(open(rel, "rb").read()).hexdigest() != h:
+            bad.append("CHANGED " + rel)
+    return bad
+
+
+def ask(state, lines):
+    """print the next thing to do and stop"""
+    write(STATE, json.dumps(state, ensure_ascii=False, indent=1))
+    print("\n".join(lines))
+    print("\n다음 행동: 위의 일을 파일로 한 뒤 `python experiment/step.py` 를 다시 실행한다.")
+    print("아직 끝나지 않았다. 대화창에 설명이나 요약을 쓰고 멈추면 실패다.")
+    sys.exit(0)
+
+
+def waived(state):
+    return set(k for k, c in state["refused"].items() if c >= TRIES)
+
+
+def numbered(name, blocks):
+    out, k = [], 0
+    for kind, t in blocks:
+        if kind in PROSE:
+            k += 1
+            out.append("[%s-%d] %s" % (name[:2], k, t))
+        else:
+            out.append(t)
+    return out
+
+
+RULES = [
+    "쓰는 법:",
+    "- 블록 순서는 모범과 같게. 제목 줄과 [[FIGURE n]] · [[TABLE n]] 줄은 글자 그대로. 블록 사이는 빈 줄.",
+    "- 문단은 뜻을 읽고 **네 문장으로 다시 쓴다**(어순, 잇는 말, 문장 나누기·합치기를 바꾼다). '- ', '> ', '^ ' 줄은 그대로 써도 된다.",
+    "- 숫자·영문 이름·인용 [n]·**굵은 표시**는 그대로. 높다/낮다, 있다/없다, 않다/못하다 같은 말은 빼거나 뒤집지 않는다. 말투는 '~다'.",
+    "- 아래의 [00-1] 같은 번호는 파일에 쓰지 않는다. 모범에 없는 말을 더하지 않는다.",
+]
+
+
+def refuse_section(state, name, folder, errors):
+    lines = ["%s/%s 를 고쳐야 한다 (%d건):" % (folder, name, len(errors))]
+    lines += [" - %s: %s" % (e["where"], e["detail"]) for e in errors[:8]]
+    for where in sorted(set(e["where"] for e in errors if "문단" in e["where"])):
+        state["refused"][where] = state["refused"].get(where, 0) + 1
+    easy = [w for w in waived(state) if w.startswith(name)]
+    if easy:
+        lines.append("여러 번 걸린 문단(%s)은 모범 문단을 **그대로 옮겨 써도 된다.**" % ", ".join(sorted(easy)))
+    lines += ["", "모범 (%s):" % name] + numbered(name, MODEL[name]) + [""] + RULES
+    lines += ["", "%s/%s 파일 전체를 write 도구로 다시 쓴다." % (folder, name)]
+    ask(state, lines)
+
+
+def stage1(state):
+    if os.path.exists(OUT + "/stage1_done.md"):
+        return
+    for i, name in enumerate(SECTIONS):
+        head = "단계 1 (초안) %d/%d" % (i + 1, len(SECTIONS))
+        if not os.path.exists(os.path.join(V1, name)):
+            ask(state, [head + ": write 도구로 %s/%s 를 새로 쓴다." % (V1, name), "", "모범 (%s):" % name]
+                + numbered(name, MODEL[name]) + [""] + RULES)
+        errors = check(V1, name, waive=waived(state))
+        if errors:
+            refuse_section(state, name, V1, errors)
+    subprocess.call([sys.executable, "experiment/assemble_draft.py", V1])
+    write(OUT + "/stage1_done.md", "Stage 1 done. %s.md, 0 errors.\n" % V1)
+
+
+def checklist_gaps(name, blocks):
+    """one line per paragraph: NN-k | "a sentence copied from the draft" | ..."""
+    path = os.path.join(CHECKS, name)
+    lines = read(path).split("\n") if os.path.exists(path) else []
+    gaps = []
+    for i, para in enumerate([t for k, t in blocks if k in PROSE], 1):
+        key = "%s-%d" % (name[:2], i)
+        mine = [norm(ln) for ln in lines if re.match(r"^\W*%s\s*\|" % key, ln)]
+        # from the first to the last quotation mark, so quotation marks inside the sentence are fine
+        quotes = [m.group(1).strip(" .") for ln in mine for m in [re.search(r'\|\s*"(.+)"\s*\|', ln)] if m]
+        if not any(len(q) >= min(15, len(norm(para)) - 2) and q in norm(para) for q in quotes):
+            gaps.append("%s: 큰따옴표 안에 그 초안 문단의 문장이 있어야 한다. 그 문단은 \"%s\" 로 시작한다" % (key, norm(para)[:30]))
+    return gaps
+
+
+def stage2(state):
+    if os.path.exists(OUT + "/stage2_done.md"):
+        return
+    for d in (V2, CHECKS):
+        if not os.path.isdir(d):
+            os.makedirs(d)
+    for i, name in enumerate(SECTIONS):
+        if name in state["reviewed"]:
+            continue
+        head = "단계 2 (다시 대조) %d/%d" % (i + 1, len(SECTIONS))
+        path = os.path.join(V2, name)
+        if not os.path.exists(path):
+            shutil.copy(os.path.join(V1, name), path)
+        draft = parse_blocks(read(path))
+        if not os.path.exists(os.path.join(CHECKS, name)):
+            mine = [t for k, t in draft if k in PROSE]
+            want = [t for k, t in MODEL[name] if k in PROSE]
+            lines = [head + ": 처음 보는 눈으로 %s 를 모범과 문단마다 견준다." % path, ""]
+            for k, (w, h) in enumerate(zip(want, mine), 1):
+                lines += ["[%s-%d] 모범: %s" % (name[:2], k, w), "[%s-%d] 초안: %s" % (name[:2], k, h), ""]
+            lines += ["요점이 빠졌거나, 뜻·방향이 바뀌었거나, 모범에 없는 말이 있으면 %s 를 고쳐 쓴다." % path,
+                      "그다음 write 도구로 %s/%s 를 쓴다. 문단마다 한 줄, 큰따옴표 안에는 (고친 뒤의) 초안 문장 하나를 글자 그대로:" % (CHECKS, name)]
+            lines += ['%s-%d | "초안 문장" | 숫자 같음 | 방향 같음' % (name[:2], k) for k in range(1, len(mine) + 1)]
+            ask(state, lines)
+        errors = check(V2, name, waive=waived(state))
+        if errors:
+            refuse_section(state, name, V2, errors)
+        gaps = checklist_gaps(name, draft)
+        if gaps:
+            key = name + " 점검표"
+            if state["refused"].get(key, 0) < TRIES:
+                state["refused"][key] = state["refused"].get(key, 0) + 1
+                ask(state, [head + ": %s/%s 를 고쳐 쓴다." % (CHECKS, name)] + [" - " + g for g in gaps[:8]])
+            state["unchecked"].append(name)
+        state["reviewed"].append(name)
+    errors = check(V2, waive=waived(state))
+    if errors:
+        name = errors[0]["where"][:5]
+        refuse_section(state, name, V2, [e for e in errors if e["where"].startswith(name)])
+    subprocess.call([sys.executable, "experiment/assemble_draft.py", V2])
+    write(OUT + "/stage2_done.md", "Stage 2 done. %s.md, 0 errors.\n" % V2)
+
+
+def stage3(state):
+    script, docx, pdf = OUT + "/build_report.py", OUT + "/report.docx", OUT + "/report.pdf"
+    usage = read(os.path.join(ROOT, "experiment", "docx_blocks.py")).split('"""')[1]
+    if not os.path.exists(script):
+        ask(state, ["단계 3 (배치): write 도구로 %s 를 쓴다. 입력은 %s.md, 출력은 %s." % (script, V2, docx),
+                    "사용법:", usage])
+    if os.path.exists(docx):
+        os.remove(docx)
+    env = dict(os.environ, PYTHONIOENCODING="utf-8")
+    r = subprocess.run([sys.executable, script], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env)
+    if r.returncode or not os.path.exists(docx):
+        ask(state, ["%s 가 실패했다:" % script, r.stdout.decode("utf-8", "replace")[-1500:], "", "고쳐 쓴다. 사용법:", usage])
+    out = subprocess.run([sys.executable, "experiment/check_docx.py", docx], stdout=subprocess.PIPE, env=env).stdout.decode("utf-8", "replace")
+    fails = [ln for ln in out.splitlines() if ln.startswith("FAIL")]
+    if fails or "layout:" not in out:
+        ask(state, ["Word 파일 검사 실패. %s 를 고쳐 쓴다:" % script] + (fails or [out[-800:]]) + ["", "사용법:", usage])
+    pages = "Microsoft Word 가 없어 report.pdf 를 만들지 못했고 쪽수를 재지 못했다."
+    if os.name == "nt":
+        r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "experiment/export_pdf.ps1",
+                            os.path.abspath(docx), os.path.abspath(pdf)], stdout=subprocess.PIPE)
+        m = re.search(r"TOTAL=(\d+)\s+REFSTART=(\d+)", r.stdout.decode("utf-8", "replace"))
+        if m:
+            total, ref = int(m.group(1)), int(m.group(2))
+            if ref > LAST_REF_PAGE:
+                ask(state, ["참고문헌이 %d쪽에서 시작한다 (%d쪽 안이어야 한다). 덧붙인 문장이 있으면 %s 에서 지우고 %s.md 도 다시 만든다."
+                            % (ref, LAST_REF_PAGE, V2, V2)])
+            pages = "report.pdf 를 만들었다. 전체 %d쪽, 참고문헌은 %d쪽에서 시작한다." % (total, ref)
+    same = long_ = 0
+    for name, blocks in draft_sections(V2).items():
+        for (kind, w), (_, h) in zip(MODEL[name], blocks):
+            if kind == "p":
+                c, l = copied(w, h)
+                same, long_ = same + len(c), long_ + len(l)
+    easy = sorted(w for w in waived(state) if "문단" in w)
+    facts = [pages, "모범 문장과 거의 같은 문장: %d / %d (25자 이상 문장 기준은 check_draft.py)." % (same, long_),
+             "두 번 거절된 뒤 그대로 옮김을 허용한 문단: %d개 %s" % (len(easy), ", ".join(easy)),
+             "점검표를 끝내 맞추지 못한 절: %s" % (", ".join(state["unchecked"]) or "없음")]
+    write(OUT + "/stage3_done.md", "Stage 3 done. %s, check_docx.py all PASS.\n" % docx)
+    write(OUT + "/run_report.md", "# 실행 결과 (도구가 적음)\n\n" + "".join("- %s\n" % f for f in facts))
+    print("\n".join(["ALL DONE. 만든 파일: " + docx] + facts))
+    print("마지막 대답에는 위의 사실만 짧게 말한다.")
+
+
+def main():
+    console()
+    os.chdir(ROOT)
+    drift = check_lock()
+    if drift:
+        print("\n".join(["받은 파일이 바뀌었다. `git checkout -- <파일>` 로 되돌린 뒤 다시 실행한다:"] + drift[:10]))
+        return
+    for d in (OUT, V1):
+        if not os.path.isdir(d):
+            os.makedirs(d)
+    state = load()
+    stage1(state)
+    stage2(state)
+    write(STATE, json.dumps(state, ensure_ascii=False, indent=1))
+    stage3(state)
+
+
+if __name__ == "__main__":
+    main()
