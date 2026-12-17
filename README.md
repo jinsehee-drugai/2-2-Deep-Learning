@@ -15,7 +15,7 @@
 | 폴더 | 내용 |
 |---|---|
 | `experiment/` | 딥러닝 모델로 계산한 결과(`data/`), 그림 코드(`scripts/`), 그린 그림(`figures/`), 보고서 도구(`*.py`, `export_pdf.ps1`) |
-| `skill/` | 에이전트가 읽는 것: `SKILL.md`(세 단계), `outline.md`, `common_rules.md`, `glossary.md`, `numbers.md`, 모범 본문 `answer_key/model_ko/model_draft.md`, 그림·표·서식 `assets/` |
+| `skill/` | 에이전트가 읽는 것: `SKILL.md`(할 일, 쓰는 규칙, 용어), 모범 본문 `answer_key/model_ko/model_draft.md`, 그림·표·서식 `assets/` |
 | `report/` | 최종 보고서(Solar 가 이 저장소로 쓴 것). **재현하는 에이전트는 열지 않는다** |
 
 ## 재현하는 법

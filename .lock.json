@@ -6,7 +6,7 @@
  "experiment/draft_io.py": "827434459c67c6b7435d4ff46c6b87cdbed27ee4017224fc7c4c836754d3f77c",
  "experiment/export_pdf.ps1": "b4a16545aa11a793be32565b0987a16007be499889c253c6e8ee83fbc48146a6",
  "experiment/step.py": "5f4cd6167427244c5ac28afcafa4c2f18ff4aaa45757b9f35b3be02b7f8ab42a",
- "skill/SKILL.md": "081b2da228e467b9b5f8d8953a76d578ac12b5b06b11a6a540e139ef1107543b",
+ "skill/SKILL.md": "bc257b0af2dfabcc7dc02fc2b84a3521592e781bddf608a06f9cbe0f984d11e7",
  "skill/answer_key/model_ko/model_draft.md": "a5b0136b528a9301d8fde131faa18705f822a8b40cf11f1c2464929da0b7496e",
  "skill/assets/figures/fig01.png": "fe8a88bcafa6d971461b743a6674a656418919393ded7aac65c146eae5d03c62",
  "skill/assets/figures/fig02.png": "aa902698fc04357f496a8ff24061a63588338d85873522897875b71cbfc43dfb",
@@ -30,9 +30,5 @@
  "skill/assets/tables/table6.csv": "5337822cccf8f388aaaebc42671df2ec501fb2d245d2733f32f535f2cc4e60b2",
  "skill/assets/tables/table7.csv": "9f1f283a6ca79a7e47fd99c65b600bae97dc32eb8f36342f82b5f393a1035cf3",
  "skill/assets/tables/table8.csv": "d15e31a7212faeb1b04728626af096ef1d11c7de13ece043bd4b7ed0bfcc816b",
- "skill/assets/template.docx": "38eba8b757cfa664e17e584228af167e3c6fc9b7d5467e227fd3f6863a37479f",
- "skill/common_rules.md": "b5d099ac1c471dabb8b8589f711ffaa3cb8508ca4a5d802396db30955bff1d0f",
- "skill/glossary.md": "b6ee877196a2c6bba77eb9f4e260e063a014b2bea5e1bf1d20b381b4e8eaa83e",
- "skill/numbers.md": "5260cb2ba128cd8dc38ec6fb9b547d9a52725ed5aab62fa64b6890bfe2cacc5b",
- "skill/outline.md": "722ad4b8dcadd5ed13f2d8aeddc640d82581bd9f551bbc50d05e761920bc09bd"
+ "skill/assets/template.docx": "38eba8b757cfa664e17e584228af167e3c6fc9b7d5467e227fd3f6863a37479f"
 }
