@@ -1,0 +1,105 @@
+# -*- coding: utf-8 -*-
+"""Check a draft folder against the model draft. Wording may differ; structure, numbers and names may not.
+Usage: python experiment/check_draft.py output/draft_v1 [NN.md]
+Exit 0 and CHECK_OK when there is no error, else CHECK_ERRORS n."""
+import io
+import json
+import os
+import re
+import sys
+
+from draft_io import PROSE, citations, console, draft_sections, model_sections, names, norm, numbers, sentences
+
+PAIRS = [("높", "낮"), ("많", "적"), ("늘", "줄"), ("있", "없")]
+NEGATION = re.compile(r"않|없|못|아니|아닌|아님")
+MIN_OVERLAP = 0.35
+
+
+def bigrams(s):
+    s = re.sub(r"[^가-힣A-Za-z0-9]", "", s)
+    return set(s[i:i + 2] for i in range(len(s) - 1))
+
+
+def check_paragraph(where, want, have, section_want, section_have, err):
+    if norm(want) == norm(have):
+        return
+    wn, hn = numbers(want), numbers(have)
+    for n in wn:
+        if n not in hn:
+            err(where, "숫자 %s 가 빠졌다 (모범 문단: \"%s…\")" % (n, want[:45]))
+    for n in hn:
+        if n not in numbers(section_want):
+            err(where, "숫자 %s 는 모범의 이 절에 없다. 지우거나 모범의 숫자로 고쳐라" % n)
+    low = have.lower()
+    for n in names(want):
+        if n.lower() not in low:
+            err(where, "이름 %s 이(가) 빠졌다" % n)
+    if citations(want) != citations(have):
+        err(where, "인용 번호가 다르다: 모범 %s / 초안 %s" % (citations(want), citations(have)))
+    for a, b in PAIRS:
+        for x, y in ((a, b), (b, a)):
+            if x in want and x not in have:
+                err(where, "모범 문단에는 '%s' 쪽 말이 있는데 초안에는 없다. 방향을 확인하라 (모범: \"%s…\")" % (x, want[:45]))
+    if len(NEGATION.findall(want)) != len(NEGATION.findall(have)):
+        err(where, "부정(않·없·못·아니) 말의 수가 다르다. 뜻이 뒤집혔는지 확인하라 (모범: \"%s…\")" % want[:45])
+    wb = bigrams(want)
+    if wb and len(wb & bigrams(have)) / float(len(wb)) < MIN_OVERLAP:
+        err(where, "모범 문단과 내용이 다르다 (모범: \"%s…\")" % want[:60])
+    if want.count("**") != have.count("**"):
+        err(where, "굵은 글씨 표시(**) 수가 다르다: 모범 %d / 초안 %d" % (want.count("**") // 2, have.count("**") // 2))
+    ws, hs = len(sentences(want)), len(sentences(have))
+    if hs < ws - 1:
+        err(where, "문장이 빠진 것 같다: 모범 %d문장 / 초안 %d문장" % (ws, hs))
+
+
+def check(folder, only=None):
+    model, draft, errors = model_sections(), draft_sections(folder), []
+
+    def err(where, msg):
+        errors.append({"where": where, "detail": msg})
+
+    for name in sorted(model):
+        if only and name != only:
+            continue
+        want = model[name]
+        if name not in draft:
+            err(name, "파일이 없다. 모범의 '파일 %s' 부분을 읽고 써라" % name)
+            continue
+        have = draft[name]
+        wk, hk = [k for k, _ in want], [k for k, _ in have]
+        if wk != hk:
+            err(name, "블록 순서가 다르다.\n      모범: %s\n      초안: %s" % (" ".join(wk), " ".join(hk)))
+            continue
+        sw = "\n".join(t for k, t in want if k in PROSE)
+        sh = "\n".join(t for k, t in have if k in PROSE)
+        n = 0
+        for (kind, w), (_, h) in zip(want, have):
+            if kind in PROSE:
+                n += 1
+                check_paragraph("%s 문단 %d" % (name, n), w, h, sw, sh, err)
+                for s in sentences(h):
+                    if re.search(r"(습니다|세요|해요|이에요)[.!?]?$", s):
+                        err("%s 문단 %d" % (name, n), "말투는 '~다'로 쓴다: \"%s\"" % s[-25:])
+                    if re.search(r"정답지|모범 본문|SKILL", s):
+                        err("%s 문단 %d" % (name, n), "안내말이 본문에 들어갔다: \"%s\"" % s[:40])
+            elif norm(w) != norm(h):
+                err(name, "제목과 표시는 글자 그대로 쓴다: \"%s\" (초안: \"%s\")" % (w, h))
+    return errors
+
+
+def main():
+    console()
+    folder = sys.argv[1].rstrip("/\\")
+    only = sys.argv[2] if len(sys.argv) > 2 else None
+    errors = check(folder, only)
+    out = os.path.join(os.path.dirname(folder) or ".", "check_%s.json" % os.path.basename(folder).replace("draft_", ""))
+    if not only:
+        json.dump({"errors": errors}, io.open(out, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    for e in errors[:30]:
+        print(" - %s: %s" % (e["where"], e["detail"]))
+    print("CHECK_OK" if not errors else "CHECK_ERRORS %d" % len(errors))
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
