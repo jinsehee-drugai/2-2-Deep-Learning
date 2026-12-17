@@ -14,7 +14,7 @@ Solar Pro 4 가 이 저장소로 쓴 최종 보고서(docx, pdf)가 있는 폴�
 
 ## 재현하는 법
 
-필요한 것: Windows, [opencode](https://opencode.ai) 와 Upstage Solar Pro 4, Git, Python 3.6 이상(`pip install -r requirements.txt`). Microsoft Word 가 있으면 PDF 를 만들고 쪽수를 잰다.
+필요한 것: Windows, [opencode](https://opencode.ai) 와 Upstage Solar Pro 4, Git, Python 3.6 이상. 꾸러미(`requirements.txt`)가 없으면 `step.py` 가 저장소 안 `.venv` 에 스스로 설치한다. git 이나 Python 이 없을 때 할 일은 저장소 맨 위 README 에 있다. Microsoft Word 가 있으면 PDF 를 만들고 쪽수를 잰다.
 
 빈 폴더에서 한 번 요청한다(모델 `upstage/solar-pro4`, 추론 강도 `max`):
 

@@ -3,6 +3,9 @@
 
     python experiment/step.py
 
+The computer may not have the packages this needs: it then makes .venv inside the repository,
+installs requirements.txt there and goes on with that Python.
+
 It hands out one section at a time, checks what you wrote, closes the three stages and measures the pages.
 It writes output/stageN_done.md and output/run_report.md itself."""
 import hashlib
@@ -23,6 +26,38 @@ STATE = OUT + "/.state.json"
 LAST_REF_PAGE = 24  # the reference list may start on page 24 at the latest (20 pages plus the allowed overrun)
 TRIES = 3           # after this many refusals the copy check lets a paragraph pass, so the run can never loop
 MODEL = model_sections()
+PY = "python"       # how the printed messages say Python is run; main() changes it when `python` does not work
+VENV = os.path.join(ROOT, ".venv")
+VENV_PY = os.path.join(VENV, "Scripts", "python.exe") if os.name == "nt" else os.path.join(VENV, "bin", "python")
+
+
+def runs(command):
+    try:
+        return subprocess.call(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) == 0
+    except OSError:
+        return False
+
+
+def prepare_python():
+    """Go on with a Python that has the packages. When this one lacks them, or `python` is not a
+    working command (so the next call could not be named), use the repository's own .venv."""
+    global PY
+    in_venv = os.path.normcase(os.path.realpath(sys.prefix)) == os.path.normcase(os.path.realpath(VENV))
+    found = shutil.which("python")     # not ["python", ...]: Windows would also look beside the running python.exe
+    by_name = bool(found) and runs([found, "-c", "pass"])
+    if not by_name:
+        PY = "./.venv/Scripts/python.exe" if os.name == "nt" else "./.venv/bin/python"
+    needs = "import docx, lxml.etree"
+    if in_venv or (by_name and runs([sys.executable, "-c", needs])):
+        return
+    if not runs([VENV_PY, "-c", needs]):
+        print("필요한 꾸러미를 저장소 안 .venv 에 설치한다 (처음 한 번, 1~2분).", flush=True)
+        if not runs([VENV_PY, "-c", "pass"]):
+            subprocess.check_call([sys.executable, "-m", "venv", VENV])
+        if subprocess.call([VENV_PY, "-m", "pip", "install", "--quiet", "--disable-pip-version-check",
+                            "-r", os.path.join(ROOT, "requirements.txt")]):
+            sys.exit("꾸러미 설치에 실패했다. 인터넷 연결을 확인하고 이 명령을 다시 실행한다.")
+    sys.exit(subprocess.call([VENV_PY, os.path.join(ROOT, "experiment", "step.py")]))
 
 
 def write(path, text):
@@ -50,7 +85,7 @@ def ask(state, lines):
     """print the next thing to do and stop"""
     write(STATE, json.dumps(state, ensure_ascii=False, indent=1))
     print("\n".join(lines))
-    print("\n다음 행동: 위의 일을 파일로 한 뒤 `python experiment/step.py` 를 다시 실행한다.")
+    print("\n다음 행동: 위의 일을 파일로 한 뒤 `%s experiment/step.py` 를 다시 실행한다." % PY)
     print("아직 끝나지 않았다. 대화창에 설명이나 요약을 쓰고 멈추면 실패다.")
     sys.exit(0)
 
@@ -213,6 +248,7 @@ def stage3(state):
 def main():
     console()
     os.chdir(ROOT)
+    prepare_python()
     drift = check_lock()
     if drift:
         print("\n".join(["받은 파일이 바뀌었다. `git checkout -- <파일>` 로 되돌린 뒤 다시 실행한다:"] + drift[:10]))
