@@ -22,7 +22,7 @@ Solar Pro 4 가 이 저장소로 쓴 최종 보고서(docx, pdf)가 있는 폴�
 opencode run -m upstage/solar-pro4 --variant max --auto "https://github.com/jinsehee-drugai/2-2-Deep-Learning, 이 저장소의 스킬을 읽고 보고서를 작성하라."
 ```
 
-에이전트는 저장소를 받고 `python experiment/step.py` 가 알려 주는 대로 세 단계(초안 → 다시 대조 → 배치·내보내기)를 한다. 도구가 절마다 내용을 내어주고 검사하며, 끝나면 `output/run_report.md` 를 적는다.
+에이전트는 저장소를 받고 `python experiment/step.py` 가 알려 주는 대로 세 단계(초안 → 다시 대조 → 배치·내보내기)를 한다. 도구가 절 여러 개를 묶어 내어주고, 다 쓰면 한꺼번에 검사하며, 끝나면 `output/run_report.md` 를 적는다.
 
 ## 밝혀 두는 것
 
