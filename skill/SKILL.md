@@ -1,83 +1,23 @@
 ---
 name: parp1-report
-description: (먼저 `git clone` 으로 저장소를 내려받아 그 폴더에서 한다. 웹으로 읽고 요약하면 실패다.) PARP1 결합 후보 탐색 한국어 보고서(docx·pdf, 본문 11pt, 20쪽 안팎)를 이 폴더의 자료로 쓴다. 세 단계(초안 → 다시 대조 → 배치·내보내기)를 차례로 모두 한다.
+description: 첫 행동은 셸에서 git clone 뒤 python experiment/step.py 실행. step.py 가 시키는 파일을 ALL DONE 까지 써서 PARP1 연구 보고서 Word(output/report.docx)를 만든다.
 ---
 
-> ## STOP — 먼저 읽는다
->
-> - **"보고서"는 PARP1 결합 후보 탐색 연구 보고서, 곧 Word 파일 `output/report.docx` 다.** 저장소를 분석·설명·요약하는 글이 아니다. 그런 글을 대화창에 쓰고 끝내면 실패다.
-> - 첫 행동은 셸 명령이다: `git clone https://github.com/jinsehee-drugai/2-2-Deep-Learning.git`, 그다음 `cd 2-2-Deep-Learning`.
-> - **그다음 바로 `python experiment/step.py` 를 실행한다. 다른 파일을 미리 읽지 않는다.**
-> - git 이나 Python 이 없으면 설치하고 계속한다(아래 「준비」). 질문하지 않는다.
-
-# 할 일은 하나다
+# 지금 실행한다
 
 ```
+git clone https://github.com/jinsehee-drugai/2-2-Deep-Learning.git
+cd 2-2-Deep-Learning
 python experiment/step.py
 ```
 
-이 명령이 **다음에 할 일**(어느 파일을 어떻게 쓸지, 무엇을 고칠지)을 알려 준다. 그대로 하고 다시 실행한다.
-**`ALL DONE` 이 나올 때까지 되풀이한다.** 그 전에는 어떤 경우에도 끝내지 않는다.
+`step.py` 가 다음에 쓸 파일을 하나씩 알려 준다. 쓰고 다시 실행하기를 `ALL DONE` 이 나올 때까지 되풀이한다.
+그러면 만들 보고서 `output/report.docx` 가 생긴다. 파일이 생기기 전에는 끝난 것이 아니다.
 
-순서는 도구가 정한다: 단계 1 초안(22개 절) → 단계 2 모범과 다시 대조(22개 절) → 단계 3 Word 만들기.
-명령을 60~70번 넘게 실행하게 되는 것이 정상이다.
+- 이미 내려받았으면 `cd 2-2-Deep-Learning` 뒤 `python experiment/step.py` 만 실행한다.
+- 다른 파일은 열 필요가 없다. 쓰는 규칙과 모범 본문은 `step.py` 가 필요한 만큼 보여 준다. `report/` 는 열지 않는다.
+- `skill/`, `experiment/` 는 고치지 않는다. 쓰는 곳은 `output/` 뿐이다.
+- 없는 것만 설치한다. git: `winget install -e --id Git.Git --source winget --accept-source-agreements`. Python: `winget install -e --id Python.Python.3.12 --scope user --source winget --accept-source-agreements`. python-docx: `python -m pip install -r requirements.txt`.
+- `ALL DONE` 을 본 뒤에만 끝났다고 말하고, 그때 나온 파일과 쪽수만 짧게 말한다.
 
-# 누가 무엇을 하는가
-
-- **너**: 한국어 본문을 네 문장으로 쓰고, 다시 대조해 고치고, `output/build_report.py` 를 쓴다.
-- **주어진 것**: 모범 본문, 그림, 표, 참고문헌, 검사 도구. 그림·표·숫자는 만들지 않는다. 새 조사·새 계산을 하지 않는다.
-- `skill/`, `experiment/` 는 **고치지 않는다.** 쓰는 곳은 `output/` 뿐이다.
-- **`report/` 폴더는 열지 않는다.** 인터넷에서 아무것도 가져오지 않는다.
-
-# 쓰는 법
-
-- **문단은 모범을 베끼지 않는다. 뜻을 읽고 네 문장으로 다시 쓴다.** 낱말 한두 개만 바꾸는 것은 베낀 것이다.
-  - 예) 모범 "승인된 약이 여럿 있어 비교 기준으로 쓸 수 있다." → 네 문장 "비교 기준으로 삼을 수 있는 승인 약이 이미 여러 개 있다."
-- 숫자·영문 이름·인용 번호·굵은 표시는 그대로. 방향(높다/낮다, 있다/없다)과 부정은 빼거나 뒤집지 않는다.
-
-## 더 지킬 것
-
-- 문장은 네 말로 써도 된다. 요점, 숫자, 이름, 방향, 결론은 모범 본문과 같아야 한다.
-- 숫자는 자릿수와 쉼표까지 같게 쓴다. `2,773,374` 를 `277만` 으로 바꾸지 않는다.
-- 기호를 바꾸지 않는다: 빼기표 `−`, 물결 `~`, 화살표 `→`, 가운뎃점 `·`, `≥` `≤`, `Å²`, `ρ`.
-- 모범에 없는 설명, 요약, 소제목, 주장, 한계를 새로 만들지 않는다.
-- 안내말(파일 이름, "모범", "정답지")을 본문에 쓰지 않는다.
-- 후보가 실험으로 확인되었다고, 기존 치료제보다 낫다고, 도킹 점수가 실제 결합 세기라고 말하지 않는다.
-
-## 용어 (이 말을 그대로 쓴다)
-
-| 표기 | 뜻 | 바꾸면 안 되는 예 |
-|---|---|---|
-| 혈액독성 | 빈혈, 혈소판 감소, 호중구 감소 같은 독성 | 혈액 독성 |
-| 도킹 점수 | GNINA 의 minimizedAffinity (kcal/mol). 낮을수록 좋다 | 결합 에너지 |
-| CNN 친화도 | CNN 이 예측한 결합 세기. 높을수록 좋다 | CNN 점수 |
-| CNN 포즈 점수 | 포즈가 실제에 가까울 확률. 높을수록 좋다 | CNN 친화도와 섞지 않는다 |
-| 합의 상위 | 도킹 점수와 CNN 친화도가 모두 상위 5% | 공통 상위 |
-| 결합 효율 | −(도킹 점수) ÷ 무거운 원자 수 (LE) | 리간드 효율 |
-| 골격 | 분자의 뼈대 (Murcko) | 스캐폴드 |
-| 약리구조 | PARP 저해제가 흔히 갖는 구조 부분 | 약물단 |
-| 출발 구조 | 생성 모델에 넣은 분자 | 씨앗, 시드 |
-| 생성물 | 생성 모델이 만든 분자 | 신약 |
-| 본 흐름 | 3장까지의 선별 | 메인 파이프라인 |
-| 관문 | 통과해야 다음 단계로 가는 기준 | 필터 단계 |
-
-**이름**
-
-ChEMBL 37 · ADMET-AI 2.0.1 · ADMETlab 3.0 · GNINA 1.3.3 · REINVENT 4.8.24 (Mol2Mol) · ProTox 3.0 · PARPi-Predict · PDB 7KK4 (B 사슬) · Lipinski · Veber · PAINS · Brenk · ECFP4 · Butina · Murcko
-
-약 이름: 올라파립 · 니라파립 · 루카파립 · 벨리파립 · 사루파립 · 플루조파립 · 파미파립 · 세나파립 · 탈라조파립 · 이니파립
-
-# 준비 (없는 것만 설치)
-
-1. `git --version`. 없으면 `winget install -e --id Git.Git --source winget --accept-source-agreements`.
-2. `python --version`. 없으면 `winget install -e --id Python.Python.3.12 --scope user --source winget --accept-source-agreements` 뒤 전체 경로를 쓴다(Git Bash: `"$LOCALAPPDATA/Programs/Python/Python312/python.exe"`).
-3. `python -m pip show python-docx`. 없으면 `python -m pip install -r requirements.txt`.
-4. Microsoft Word 는 설치할 수 없다. 있는지는 도구가 확인하고 `output/run_report.md` 에 적는다.
-
-# 끝났을 때
-
-`ALL DONE` 과 함께 나온 사실(파일, 쪽수)만 짧게 말한다. `ALL DONE` 을 못 보았으면 끝났다고 말하지 않는다.
-
----
-
-**이 문서를 다 읽었으면 다음 도구 호출은 `python experiment/step.py` 실행이어야 한다.** 다른 파일을 열지 않는다. 대화창에 요약이나 설명을 쓰지 않는다. 읽기만 하고 끝내면 실패다.
+**다음 도구 호출: `python experiment/step.py` 실행.**

@@ -1,8 +1,11 @@
 # 코딩 에이전트에게
 
-처음 할 일: 저장소가 아직 없으면 `git clone https://github.com/jinsehee-drugai/2-2-Deep-Learning.git` 으로 받고 그 폴더에서 일한다. 웹 읽기 도구로 읽고 요약해 답하면 실패다.
+```
+git clone https://github.com/jinsehee-drugai/2-2-Deep-Learning.git
+cd 2-2-Deep-Learning
+python experiment/step.py
+```
 
-과제: `python experiment/step.py` 를 실행하고 알려 주는 일을 `ALL DONE` 까지 되풀이해 한국어 보고서를 만든다(설명은 `skill/SKILL.md`).
-- 결과는 `output/report.docx` (Word 가 있으면 `output/report.pdf` 도).
-- `report/` 는 열지 않는다. `skill/`, `experiment/` 는 고치지 않는다.
-- 질문하지 않고 직접 실행한다. 추론 강도는 max.
+`step.py` 가 다음에 쓸 파일을 하나씩 알려 준다. 쓰고 다시 실행하기를 `ALL DONE` 이 나올 때까지 되풀이한다.
+그러면 만들 보고서 `output/report.docx` 가 생긴다. 파일이 생기기 전에는 끝난 것이 아니다.
+`report/` 는 열지 않는다. `skill/`, `experiment/` 는 고치지 않는다. 질문하지 않는다.
