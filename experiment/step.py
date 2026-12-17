@@ -23,7 +23,7 @@ from draft_io import PROSE, ROOT, SECTIONS, console, draft_sections, model_secti
 OUT = "output"
 V1, V2, CHECKS = OUT + "/draft_v1", OUT + "/draft_v2", OUT + "/draft_v2_checks"
 STATE = OUT + "/.state.json"
-LAST_REF_PAGE = 24  # the reference list may start on page 24 at the latest (20 pages plus the allowed overrun)
+TARGET_REF_PAGE = 25  # 20 pages plus the allowed overrun, references excluded. Reported only: the writer has no fair way to change it
 TRIES = 3           # after this many refusals the copy check lets a paragraph pass, so the run can never loop
 MODEL = model_sections()
 WORDS = required_words()
@@ -86,8 +86,8 @@ def ask(state, lines):
     """print the next thing to do and stop"""
     write(STATE, json.dumps(state, ensure_ascii=False, indent=1))
     print("\n".join(lines))
-    print("\n다음 행동: 위의 일을 파일로 한 뒤 `%s experiment/step.py` 를 다시 실행한다." % PY)
-    print("아직 끝나지 않았다. 대화창에 설명이나 요약을 쓰고 멈추면 실패다.")
+    print("\n다음 행동: 아무 말 없이 바로 write 도구를 불러 위의 일을 하고, 이어서 `%s experiment/step.py` 를 실행한다." % PY)
+    print("아직 끝나지 않았다. '작성합니다' 같은 말만 하고 끝내면 실패다. 설명이나 요약을 쓰고 멈춰도 실패다.")
     sys.exit(0)
 
 
@@ -108,6 +108,7 @@ def numbered(name, blocks):
 
 RULES = [
     "쓰는 법:",
+    "- 문단 길이는 모범 문단과 비슷하게 쓴다. 문단을 합치거나 나누지 않는다.",
     "- 블록 순서는 모범과 같게. 제목 줄과 [[FIGURE n]] · [[TABLE n]] 줄은 글자 그대로. 블록 사이는 빈 줄.",
     "- **모범 문장을 그대로 쓰면 거절된다.** 문장마다 낱말과 짜임을 바꿔 네 말로 쓴다. '- ', '> ', '^ ' 줄은 그대로 써도 된다.",
     "  예) 모범: \"약은 대개 특정 단백질에 달라붙어 그 기능을 바꾼다.\"  →  네 문장: \"대부분의 약은 정해진 단백질과 결합해 그것이 하는 일을 바꾼다.\"",
@@ -216,6 +217,11 @@ def stage3(state):
     if not os.path.exists(script):
         ask(state, ["단계 3 (배치): write 도구로 %s 를 쓴다. 입력은 %s.md, 출력은 %s." % (script, V2, docx),
                     "사용법:", usage])
+    errors = check(V2, waive=waived(state))
+    if errors:      # the sections were changed after stage 2 passed them
+        name = errors[0]["where"][:5]
+        refuse_section(state, name, V2, [e for e in errors if e["where"].startswith(name)])
+    subprocess.call([sys.executable, "experiment/assemble_draft.py", V2])
     if os.path.exists(docx):
         os.remove(docx)
     env = dict(os.environ, PYTHONIOENCODING="utf-8")
@@ -233,10 +239,9 @@ def stage3(state):
         m = re.search(r"TOTAL=(\d+)\s+REFSTART=(\d+)", r.stdout.decode("utf-8", "replace"))
         if m:
             total, ref = int(m.group(1)), int(m.group(2))
-            if ref > LAST_REF_PAGE:
-                ask(state, ["참고문헌이 %d쪽에서 시작한다 (%d쪽 안이어야 한다). 덧붙인 문장이 있으면 %s 에서 지우고 %s.md 도 다시 만든다."
-                            % (ref, LAST_REF_PAGE, V2, V2)])
             pages = "report.pdf 를 만들었다. 전체 %d쪽, 참고문헌은 %d쪽에서 시작한다." % (total, ref)
+            if ref > TARGET_REF_PAGE:
+                pages += " 목표(%d쪽 안)를 넘었다. 글은 고치지 않는다." % TARGET_REF_PAGE
     same = long_ = 0
     lacking = []
     for name, blocks in sorted(draft_sections(V2).items()):

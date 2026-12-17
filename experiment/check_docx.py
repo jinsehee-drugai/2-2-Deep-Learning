@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 """Check output/report.docx. Usage: python experiment/check_docx.py output/report.docx
 Every line must be PASS before Stage 3 is finished."""
-import glob
 import os
 import re
 import sys
@@ -10,7 +9,7 @@ from docx import Document
 from docx.oxml.ns import qn
 from docx.text.paragraph import Paragraph
 
-from draft_io import console, model_sections, norm, parse_blocks, read
+from draft_io import SECTIONS, console, model_sections, norm, parse_blocks, read
 
 
 def main():
@@ -44,16 +43,17 @@ def main():
     heads = [norm(p.text) for p in doc.paragraphs if p.style.name.startswith("Heading")]
     missing = [h for h in want_heads if norm(h) not in heads]
     ok("all headings are Word headings", not missing, "; ".join(missing[:3]))
-    drafts = sorted(glob.glob(os.path.join(os.path.dirname(path) or ".", "draft_v?.md")))
-    ok("a draft file exists next to the report", drafts)
-    if drafts:
-        lost = []
-        for k, t in parse_blocks(read(drafts[-1])):
+    folder = os.path.join(os.path.dirname(path) or ".", "draft_v2")
+    have = [os.path.join(folder, n) for n in SECTIONS if os.path.exists(os.path.join(folder, n))]
+    ok("all 22 section files of draft_v2 are there", len(have) == len(SECTIONS), str(len(have)))
+    lost = []
+    for f in have:     # the section files are what was checked; the joined draft_v2.md is not trusted
+        for k, t in parse_blocks(read(f)):
             if k in ("p", "dash", "indent", "formula"):
                 plain = norm(re.sub(r"\*\*|^[>^] ", "", t))
                 if plain not in text:
                     lost.append(plain[:30])
-        ok("every paragraph of the last draft is in the document", not lost, "; ".join(lost[:3]))
+    ok("every paragraph of the last draft is in the document", not lost, "; ".join(lost[:3]))
     for n, c, d in res:
         print("%s %s  %s" % ("PASS" if c else "FAIL", n, "" if c else d))
     print("layout: %d/%d pass" % (sum(c for _, c, _ in res), len(res)))
