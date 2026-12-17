@@ -15,7 +15,7 @@ PAIRS = [("높", "낮"), ("많", "적"), ("늘", "줄"), ("있", "없")]
 NEGATION = re.compile(r"않|없|못|아니|아닌|아님")
 MIN_OVERLAP = 0.35
 LONG = 30      # sentences shorter than this are not judged for copying
-SAME = 0.9     # this alike to a model sentence counts as copied
+SAME = 0.97    # this alike to a model sentence counts as copied (a few words changed is already enough)
 
 
 def copied(want, have):

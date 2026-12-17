@@ -21,7 +21,7 @@ OUT = "output"
 V1, V2, CHECKS = OUT + "/draft_v1", OUT + "/draft_v2", OUT + "/draft_v2_checks"
 STATE = OUT + "/.state.json"
 LAST_REF_PAGE = 24  # the reference list may start on page 24 at the latest (20 pages plus the allowed overrun)
-TRIES = 2           # after this many refusals a paragraph may be copied as it is
+TRIES = 3           # after this many refusals the copy check lets a paragraph pass, so the run can never loop
 MODEL = model_sections()
 
 
@@ -73,7 +73,8 @@ def numbered(name, blocks):
 RULES = [
     "쓰는 법:",
     "- 블록 순서는 모범과 같게. 제목 줄과 [[FIGURE n]] · [[TABLE n]] 줄은 글자 그대로. 블록 사이는 빈 줄.",
-    "- 문단은 뜻을 읽고 **네 문장으로 다시 쓴다**(어순, 잇는 말, 문장 나누기·합치기를 바꾼다). '- ', '> ', '^ ' 줄은 그대로 써도 된다.",
+    "- **모범 문장을 그대로 쓰면 거절된다.** 문장마다 낱말과 짜임을 바꿔 네 말로 쓴다. '- ', '> ', '^ ' 줄은 그대로 써도 된다.",
+    "  예) 모범: \"약은 대개 특정 단백질에 달라붙어 그 기능을 바꾼다.\"  →  네 문장: \"대부분의 약은 정해진 단백질과 결합해 그것이 하는 일을 바꾼다.\"",
     "- 숫자·영문 이름·인용 [n]·**굵은 표시**는 그대로. 높다/낮다, 있다/없다, 않다/못하다 같은 말은 빼거나 뒤집지 않는다. 말투는 '~다'.",
     "- 아래의 [00-1] 같은 번호는 파일에 쓰지 않는다. 모범에 없는 말을 더하지 않는다.",
 ]
@@ -84,9 +85,9 @@ def refuse_section(state, name, folder, errors):
     lines += [" - %s: %s" % (e["where"], e["detail"]) for e in errors[:8]]
     for where in sorted(set(e["where"] for e in errors if "문단" in e["where"])):
         state["refused"][where] = state["refused"].get(where, 0) + 1
-    easy = [w for w in waived(state) if w.startswith(name)]
-    if easy:
-        lines.append("여러 번 걸린 문단(%s)은 모범 문단을 **그대로 옮겨 써도 된다.**" % ", ".join(sorted(easy)))
+    stuck = [w for w in waived(state) if w.startswith(name) and any(e["where"] == w for e in errors)]
+    if stuck:
+        lines.append("여러 번 걸린 문단(%s)은 걸린 그 문장만 모범 문장을 가져다 쓰면 된다." % ", ".join(sorted(stuck)))
     lines += ["", "모범 (%s):" % name] + numbered(name, MODEL[name]) + [""] + RULES
     lines += ["", "%s/%s 파일 전체를 write 도구로 다시 쓴다." % (folder, name)]
     ask(state, lines)
@@ -199,8 +200,8 @@ def stage3(state):
                 c, l = copied(w, h)
                 same, long_ = same + len(c), long_ + len(l)
     easy = sorted(w for w in waived(state) if "문단" in w)
-    facts = [pages, "모범 문장과 거의 같은 문장: %d / %d (25자 이상 문장 기준은 check_draft.py)." % (same, long_),
-             "두 번 거절된 뒤 그대로 옮김을 허용한 문단: %d개 %s" % (len(easy), ", ".join(easy)),
+    facts = [pages, "30자 이상 문장 %d개 가운데 모범과 거의 같은 것: %d개." % (long_, same),
+             "%d번 거절되어 베끼기 검사를 통과시킨 문단: %d개 %s" % (TRIES, len(easy), ", ".join(easy)),
              "점검표를 끝내 맞추지 못한 절: %s" % (", ".join(state["unchecked"]) or "없음")]
     write(OUT + "/stage3_done.md", "Stage 3 done. %s, check_docx.py all PASS.\n" % docx)
     write(OUT + "/run_report.md", "# 실행 결과 (도구가 적음)\n\n" + "".join("- %s\n" % f for f in facts))
