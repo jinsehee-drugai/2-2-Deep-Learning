@@ -59,9 +59,11 @@ def checklist_gaps(folder):
         for i, para in enumerate(paras, 1):
             key = "%s-%d" % (name[:2], i)
             mine = [ln for ln in lines if re.match(r"^\W*%s\s*\|" % key, ln)]
-            quotes = [norm(q).strip(" .") for ln in mine for q in re.findall(r'[“"]([^"”]{15,})["”]', ln)]
-            if not any(q in norm(para) for q in quotes):
-                gaps.append("%s: %s 줄에 그 문단에서 글자 그대로 복사한 문장(큰따옴표 안)이 없다" % (cdir + "/" + name, key))
+            # from the first to the last quotation mark, so quotation marks inside the sentence are fine
+            quotes = [norm(m.group(1)).strip(" .") for ln in mine for m in [re.search(r'\|\s*"(.+)"\s*\|', norm(ln))] if m]
+            if not any(len(q) >= min(15, len(norm(para)) - 2) and q in norm(para) for q in quotes):
+                gaps.append("%s: %s 줄의 큰따옴표 안이 %s 의 그 문단에 없다. 그 문단은 \"%s\" 로 시작한다"
+                            % (cdir + "/" + name, key, folder, norm(para)[:30]))
     return gaps
 
 
@@ -107,6 +109,8 @@ def main():
     else:
         refuse(["stage must be 1, 2 or 3"])
     io.open("%s/stage%s_done.md" % (OUT, stage), "w", encoding="utf-8").write(body + "\n")
+    if stage == "3":  # the measured result goes into the run report, so nobody has to guess it
+        io.open(OUT + "/run_report.md", "a", encoding="utf-8").write("\n도구가 잰 결과: " + body + "\n")
     print(body)
 
 

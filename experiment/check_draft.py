@@ -2,6 +2,7 @@
 """Check a draft folder against the model draft. Wording may differ; structure, numbers and names may not.
 Usage: python experiment/check_draft.py output/draft_v1 [NN.md]
 Exit 0 and CHECK_OK when there is no error, else CHECK_ERRORS n."""
+import difflib
 import io
 import json
 import os
@@ -13,6 +14,16 @@ from draft_io import PROSE, citations, console, draft_sections, model_sections, 
 PAIRS = [("높", "낮"), ("많", "적"), ("늘", "줄"), ("있", "없")]
 NEGATION = re.compile(r"않|없|못|아니|아닌|아님")
 MIN_OVERLAP = 0.35
+LONG = 30      # sentences shorter than this are not judged for copying
+SAME = 0.9     # this alike to a model sentence counts as copied
+
+
+def copied(want, have):
+    """(copied, judged) long sentences of one paragraph"""
+    plain = lambda s: norm(s.replace("**", ""))
+    model = [plain(s) for s in sentences(want)]
+    long = [plain(s) for s in sentences(have) if len(plain(s)) >= LONG]
+    return [s for s in long if any(difflib.SequenceMatcher(None, m, s, autojunk=False).ratio() >= SAME for m in model)], long
 
 
 def bigrams(s):
@@ -52,7 +63,7 @@ def check_paragraph(where, want, have, section_want, section_have, err):
         err(where, "문장이 빠진 것 같다: 모범 %d문장 / 초안 %d문장" % (ws, hs))
 
 
-def check(folder, only=None):
+def check(folder, only=None, copying=True):
     model, draft, errors = model_sections(), draft_sections(folder), []
 
     def err(where, msg):
@@ -77,6 +88,10 @@ def check(folder, only=None):
             if kind in PROSE:
                 n += 1
                 check_paragraph("%s 문단 %d" % (name, n), w, h, sw, sh, err)
+                same, long = copied(w, h) if copying and kind == "p" else ([], [])
+                if len(same) * 2 > len(long):
+                    err("%s 문단 %d" % (name, n), "모범 문장을 거의 그대로 옮겼다(%d/%d문장). 어순과 문장 짜임을 바꿔 네 말로 다시 써라. "
+                        "숫자·이름·방향은 그대로. 예: \"%s…\"" % (len(same), len(long), same[0][:40]))
                 for s in sentences(h):
                     if re.search(r"(습니다|세요|해요|이에요)[.!?]?$", s):
                         err("%s 문단 %d" % (name, n), "말투는 '~다'로 쓴다: \"%s\"" % s[-25:])

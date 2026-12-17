@@ -23,7 +23,7 @@ description: (먼저 `git clone` 으로 저장소를 내려받아 그 폴더에�
 1. `git --version`. 없으면 `winget install -e --id Git.Git --source winget --accept-source-agreements`.
 2. `python --version`. 없으면 `winget install -e --id Python.Python.3.12 --scope user --source winget --accept-source-agreements` 뒤 전체 경로를 쓴다(Git Bash: `"$LOCALAPPDATA/Programs/Python/Python312/python.exe"`).
 3. `python -m pip show python-docx`. 없으면 `python -m pip install -r requirements.txt`.
-4. Microsoft Word 는 설치할 수 없다. 없으면 docx 만 만들고 `output/run_report.md` 에 「pdf 없음, 쪽수 미확인」이라고 적는다.
+4. Microsoft Word 는 설치할 수 없다. Word 가 있는지는 네가 판단하지 않는다. 3단계의 도구가 확인한다.
 
 # 읽을 것
 
@@ -41,7 +41,11 @@ description: (먼저 `git clone` 으로 저장소를 내려받아 그 폴더에�
 
 1. 모범 본문의 `<!-- 파일 NN.md -->` 부분을 읽는다.
 2. 같은 **블록 순서**로 쓴다. 제목 줄(`##`, `###`, `####`)과 `[[FIGURE n]]`, `[[TABLE n]]` 줄은 글자 그대로.
-3. 문단은 **모범을 베끼지 않아도 되고 네 말로 쓴다.** 단, 다음은 모범과 같아야 한다:
+3. **문단은 모범을 베끼지 않는다. 뜻을 읽고 네 문장으로 다시 쓴다.** 그대로 옮긴 문단은 검사가 거절한다.
+   - 방법: 그 문단의 요점과 숫자를 먼저 잡고, 문장의 짜임(어순, 잇는 말, 문장 나누기·합치기)을 바꿔 쓴다. 낱말 한두 개만 바꾸는 것은 베낀 것이다.
+   - 예) 모범 "승인된 약이 여럿 있어 비교 기준으로 쓸 수 있다." → 네 문장 "비교 기준으로 삼을 수 있는 승인 약이 이미 여러 개 있다."
+   - `- `, `> `, `^ ` 줄은 짧은 목록과 식이라 그대로 써도 된다.
+   - 말을 바꾸더라도 다음은 모범과 같아야 한다:
    - 숫자(자릿수·쉼표까지)와 영문 이름, 인용 번호 `[n]`, 굵은 표시 `**…**`
    - 방향을 정하는 말(높다/낮다, 있다/없다, 많다/적다, 늘다/줄다)과 부정(않·없·못·아니)의 수
    - 문장이 말하는 요점. 새 주장·새 숫자·새 설명을 더하지 않고, 있는 것을 빼지 않는다
@@ -57,8 +61,8 @@ description: (먼저 `git clone` 으로 저장소를 내려받아 그 폴더에�
 1. `cp -r output/draft_v1 output/draft_v2`. 이후 `draft_v2` 만 고친다.
 2. 파일마다 모범 본문을 **다시 열어** 문단을 하나씩 견준다. 요점이 빠졌거나, 방향이 바뀌었거나, 모범에 없는 말이 있으면 그 파일을 다시 쓴다.
 3. 파일마다 점검표 `output/draft_v2_checks/NN.md` 를 쓴다. 문단(제목·표시 줄은 빼고 순서대로 1, 2, 3 …)마다 한 줄:
-   `06-3 | "그 문단에서 글자 그대로 복사한 문장 하나(15자 이상)" | 숫자 같음 | 방향 같음`
-   (`06-3` 은 `06.md` 의 셋째 문단). 문장이 없는 파일은 빈 점검표를 둔다.
+   `06-3 | "네 초안(draft_v2)의 그 문단에서 글자 그대로 복사한 문장 하나" | 숫자 같음 | 방향 같음`
+   (`06-3` 은 `06.md` 의 셋째 문단). `- `, `> `, `^ ` 줄은 **한 줄을 한 문단으로** 센다. 문장이 없는 파일은 빈 점검표를 둔다.
 4. `output/revision_notes_v2.md` 에 고친 파일과 까닭을 한 줄씩 적는다(고친 것이 없으면 「없음」).
 5. `python experiment/finish_stage.py 2`.
 
@@ -67,8 +71,8 @@ description: (먼저 `git clone` 으로 저장소를 내려받아 그 폴더에�
 1. `output/build_report.py` 를 **네가 쓴다.** `experiment/docx_blocks.py` 를 쓴다(맨 위 설명에 사용법이 그대로 있다). 입력은 `output/draft_v2.md`, 출력은 `output/report.docx`. 글꼴·크기·간격을 손으로 정하지 않는다.
 2. `python output/build_report.py`
 3. `python experiment/check_docx.py output/report.docx` 가 모두 PASS 가 될 때까지 `build_report.py` 를 고친다.
-4. `output/run_report.md` 에 적는다: 상태, 쓴 초안, 남은 문제, 설치한 것.
-5. `python experiment/finish_stage.py 3`. 이 도구가 Word 로 pdf 를 만들고 쪽수를 잰다.
+4. `output/run_report.md` 에 적는다: 쓴 초안, 남은 문제, 설치한 것. **pdf·Word·쪽수는 적지 않는다**(다음 도구가 재서 덧붙인다).
+5. `python experiment/finish_stage.py 3`. 이 도구가 Word 로 pdf 를 만들고 쪽수를 잰다. 마지막 대답의 pdf·쪽수는 이 도구의 출력대로 말한다.
 
 **`output/stage3_done.md` 와 `output/report.docx` 가 생기기 전에는 끝내지 않는다.** 한 단계만 하고 멈추지 않는다. 같은 명령이 두 번 실패하면 방법을 바꾼다.
 
