@@ -88,7 +88,9 @@ def check_paragraph(where, want, have, section_want, section_have, err):
         err(where, "문장이 빠진 것 같다: 모범 %d문장 / 초안 %d문장" % (ws, hs))
 
 
-def check(folder, only=None, copying=True, waive=()):
+def check(folder, only=None, copying=False, waive=()):
+    """copying=True would also refuse sentences that are (nearly) the model's. Off by default: the writer may
+    use the model's sentences or its own words, as long as meaning, numbers and names are kept."""
     model, draft, errors = model_sections(), draft_sections(folder), []
     words = required_words()
 
@@ -119,8 +121,7 @@ def check(folder, only=None, copying=True, waive=()):
                         err("%s 문단 %d" % (name, n), msg)
                 same, long = copied(w, h) if copying and kind == "p" and "%s 문단 %d" % (name, n) not in waive else ([], [])
                 if len(same) * 2 > len(long):
-                    err("%s 문단 %d" % (name, n), "모범 문장을 거의 그대로 옮겼다(%d/%d문장). 어순과 문장 짜임을 바꿔 네 말로 다시 써라. "
-                        "숫자·이름·방향은 그대로. 예: \"%s…\"" % (len(same), len(long), same[0][:40]))
+                    err("%s 문단 %d" % (name, n), "모범과 같은 문장이 많다. 예: \"%s…\"" % same[0][:40])
                 for s in sentences(h):
                     if re.search(r"(습니다|세요|해요|이에요)[.!?]?$", s):
                         err("%s 문단 %d" % (name, n), "말투는 '~다'로 쓴다: \"%s\"" % s[-25:])

@@ -17,14 +17,14 @@ import shutil
 import subprocess
 import sys
 
-from check_draft import check, copied, required_words, word_problems
+from check_draft import check, required_words, word_problems
 from draft_io import PROSE, ROOT, SECTIONS, console, draft_sections, model_sections, parse_blocks, read
 
 OUT = "output"
 V1, V2 = OUT + "/draft_v1", OUT + "/draft_v2"
 STATE = OUT + "/.state.json"
 TARGET_REF_PAGE = 25  # 20 pages plus the allowed overrun, references excluded. Reported only: the writer has no fair way to change it
-TRIES = 3           # after this many refusals the copy check lets a paragraph pass, so the run can never loop
+TRIES = 3           # after this many refusals the word check lets a paragraph pass, so the run can never loop
 BATCH = 18000       # bytes of stage 2 text in one output; a longer output is cut off by the agent's shell tool
 MODEL = model_sections()
 WORDS = required_words()
@@ -111,8 +111,7 @@ RULES = [
     "쓰는 법:",
     "- 문단 길이는 모범 문단과 비슷하게 쓴다. 문단을 합치거나 나누지 않는다.",
     "- 블록 순서는 모범과 같게. 제목 줄과 [[FIGURE n]] · [[TABLE n]] 줄은 글자 그대로. 블록 사이는 빈 줄.",
-    "- **모범 문장을 그대로 쓰면 거절된다.** 문장마다 낱말과 짜임을 바꿔 네 말로 쓴다. '- ', '> ', '^ ' 줄은 그대로 써도 된다.",
-    "  예) 모범: \"약은 대개 특정 단백질에 달라붙어 그 기능을 바꾼다.\"  →  네 문장: \"대부분의 약은 정해진 단백질과 결합해 그것이 하는 일을 바꾼다.\"",
+    "- 모범을 참고해서 쓴다. 모범 문장과 같아도 되고, 말을 바꿔도 된다. 일부러 바꾸려고 애쓰지 않는다. 뜻을 바꾸지 않는다.",
     "- 숫자·영문 이름·인용 [n]·**굵은 표시**는 그대로. 높다/낮다, 있다/없다, 않다/못하다 같은 말은 빼거나 뒤집지 않는다. 말투는 '~다'.",
     "- 아래의 [00-1] 같은 번호는 파일에 쓰지 않는다. 모범에 없는 설명·요약·주장·한계를 더하지 않는다.",
     "- 기호(− ~ → · ≥ ≤ Å² ρ)와 숫자의 쉼표를 그대로. 용어는 모범의 말을 그대로(혈액독성, 도킹 점수, CNN 친화도, 결합 효율, 골격, 약리구조, 출발 구조, 생성물, 본 흐름, 관문).",
@@ -183,7 +182,7 @@ def stage2(state):
             shown.append(name)
         lines = ["단계 2 (다시 대조): 남은 파일 %d개. 아래 %d개를 처음 보는 눈으로 모범과 문단마다 견준다." % (len(left), len(shown)),
                  "요점이 빠졌거나, 뜻·방향이 바뀌었거나, 모범에 없는 말이 있는 파일만 write 도구로 파일 전체를 다시 쓴다. 나머지는 그대로 둔다.",
-                 "다시 쓸 때 모범 문장을 그대로 옮기지 않는다. 번호 [00-1] 은 파일에 쓰지 않고, 제목 줄과 [[ ]] 줄은 그대로 둔다.", ""]
+                 "번호 [00-1] 은 파일에 쓰지 않고, 제목 줄과 [[ ]] 줄은 그대로 둔다.", ""]
         for name in shown:
             lines += review_block(name)
             state["reviewed"].append(name)
@@ -227,7 +226,6 @@ def stage3(state):
             pages = "report.pdf 를 만들었다. 전체 %d쪽, 참고문헌은 %d쪽에서 시작한다." % (total, ref)
             if ref > TARGET_REF_PAGE:
                 pages += " 목표(%d쪽 안)를 넘었다. 글은 고치지 않는다." % TARGET_REF_PAGE
-    same = long_ = 0
     lacking = []
     for name, blocks in sorted(draft_sections(V2).items()):
         n = 0
@@ -236,12 +234,9 @@ def stage3(state):
                 n += 1
                 if word_problems(WORDS.get((name, n), []), w, h):
                     lacking.append("%s 문단 %d" % (name, n))
-            if kind == "p":
-                c, l = copied(w, h)
-                same, long_ = same + len(c), long_ + len(l)
     easy = sorted(w for w in waived(state) if "문단" in w)
-    facts = [pages, "30자 이상 문장 %d개 가운데 모범과 거의 같은 것: %d개." % (long_, same),
-             "%d번 거절되어 베끼기·낱말 검사를 통과시킨 문단: %d개 %s" % (TRIES, len(easy), ", ".join(easy)),
+    facts = [pages,
+             "%d번 거절되어 낱말 검사를 통과시킨 문단: %d개 %s" % (TRIES, len(easy), ", ".join(easy)),
              "낱말 검사를 끝내 못 맞춘 문단: %d개 %s" % (len(lacking), ", ".join(lacking))]
     write(OUT + "/stage3_done.md", "Stage 3 done. %s, check_docx.py all PASS.\n" % docx)
     write(OUT + "/run_report.md", "# 실행 결과 (도구가 적음)\n\n" + "".join("- %s\n" % f for f in facts))
