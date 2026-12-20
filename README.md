@@ -5,7 +5,7 @@
 **Writing model: Upstage Solar Pro 4, reasoning effort: max.**
 "Read the skill and write the report" means: follow this page. This page is the instruction, not reading material.
 
-**Step 1.** Run this in the shell now (do not ask the user):
+**Step 1.** Run this in the shell now (do not ask the user). Clone into the folder you were started in, not into a temporary folder:
 
 ```
 git clone https://github.com/jinsehee-drugai/2-2-Deep-Learning.git ; cd 2-2-Deep-Learning ; python experiment/step.py
@@ -13,7 +13,7 @@ git clone https://github.com/jinsehee-drugai/2-2-Deep-Learning.git ; cd 2-2-Deep
 
 If the folder `2-2-Deep-Learning` already exists (you cloned it already), just run: `cd 2-2-Deep-Learning; python experiment/step.py`
 
-**Step 2.** `step.py` prints which file to write next. Write that file, then run `python experiment/step.py` again. Repeat until it prints `ALL DONE`.
+**Step 2.** `step.py` prints which file to write next. Write that file, then run `python experiment/step.py` again. Repeat until it prints `ALL DONE`. Then tell the user the full path of `report.docx` exactly as `step.py` printed it.
 
 **WHO WRITES THE REPORT TEXT: Upstage Solar Pro 4 (reasoning max), and only Solar.**
 - If you ARE Solar Pro 4: write the files `step.py` asks for, as described above.

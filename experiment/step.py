@@ -240,8 +240,8 @@ def stage3(state):
              "낱말 검사를 끝내 못 맞춘 문단: %d개 %s" % (len(lacking), ", ".join(lacking))]
     write(OUT + "/stage3_done.md", "Stage 3 done. %s, check_docx.py all PASS.\n" % docx)
     write(OUT + "/run_report.md", "# 실행 결과 (도구가 적음)\n\n" + "".join("- %s\n" % f for f in facts))
-    print("\n".join(["ALL DONE. 만든 파일: " + docx] + facts))
-    print("마지막 대답에는 위의 사실만 짧게 말한다.")
+    print("\n".join(["ALL DONE. 만든 파일: " + os.path.abspath(docx)] + facts))
+    print("마지막 대답에는 위의 사실만 짧게 말한다. 만든 파일은 위의 전체 경로를 그대로 적는다.")
 
 
 def main():

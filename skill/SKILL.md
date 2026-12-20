@@ -10,7 +10,7 @@ description: Write the PARP1 research report as the Word file output/report.docx
 **Writing model: Upstage Solar Pro 4, reasoning effort: max.**
 "Read the skill and write the report" means: follow this page. This page is the instruction, not reading material.
 
-**Step 1.** Run this in the shell now (do not ask the user):
+**Step 1.** Run this in the shell now (do not ask the user). Clone into the folder you were started in, not into a temporary folder:
 
 ```
 git clone https://github.com/jinsehee-drugai/2-2-Deep-Learning.git ; cd 2-2-Deep-Learning ; python experiment/step.py
@@ -18,7 +18,7 @@ git clone https://github.com/jinsehee-drugai/2-2-Deep-Learning.git ; cd 2-2-Deep
 
 If the folder `2-2-Deep-Learning` already exists (you cloned it already), just run: `cd 2-2-Deep-Learning; python experiment/step.py`
 
-**Step 2.** `step.py` prints which file to write next. Write that file, then run `python experiment/step.py` again. Repeat until it prints `ALL DONE`.
+**Step 2.** `step.py` prints which file to write next. Write that file, then run `python experiment/step.py` again. Repeat until it prints `ALL DONE`. Then tell the user the full path of `report.docx` exactly as `step.py` printed it.
 
 **WHO WRITES THE REPORT TEXT: Upstage Solar Pro 4 (reasoning max), and only Solar.**
 - If you ARE Solar Pro 4: write the files `step.py` asks for, as described above.
@@ -63,6 +63,6 @@ git clone https://github.com/jinsehee-drugai/2-2-Deep-Learning.git && cd 2-2-Dee
 - 이미 내려받았으면 `cd 2-2-Deep-Learning` 뒤 `python experiment/step.py` 만 실행한다.
 - 다른 파일은 열 필요가 없다. 쓰는 규칙과 모범 본문은 `step.py` 가 필요한 만큼 보여 준다. `report/` 는 열지 않는다.
 - `skill/`, `experiment/` 는 고치지 않는다. 쓰는 곳은 `output/` 뿐이다.
-- `ALL DONE` 을 본 뒤에만 끝났다고 말하고, 그때 나온 파일과 쪽수만 짧게 말한다.
+- `ALL DONE` 을 본 뒤에만 끝났다고 말하고, 그때 나온 파일의 전체 경로와 쪽수만 짧게 말한다.
 
 **다음 도구 호출: `python experiment/step.py` 실행.**
